@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kirpich Bonus</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root {
+  --bg: #07070a;
+  --card: #111114;
+  --card2: #16161a;
+  --border: rgba(212, 175, 55, 0.18);
+  --gold: #d4af37;
+  --gold-light: #f3e5ab;
+  --gold-dark: #a67c00;
+  --text: #f5f5f5;
+  --muted: #8a8a95;
+  --success: #22c55e;
+  --danger: #ef4444;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding-bottom: 88px;
+}
+.bg-glow {
+  position: fixed; inset: 0; pointer-events: none; z-index: -1;
+  background:
+    radial-gradient(ellipse 70% 40% at 50% -10%, rgba(212,175,55,0.12) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 30% at 100% 100%, rgba(212,175,55,0.06) 0%, transparent 50%);
+}
+.container { padding: 14px 14px 20px; }
+
+/* Header */
+.header-card {
+  background: linear-gradient(145deg, #1a1a1f 0%, #0d0d10 100%);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.header-left { display:flex; align-items:center; gap:14px; z-index:1; }
+.avatar {
+  width: 58px; height: 58px; border-radius: 50%;
+  background: linear-gradient(135deg, #2a2418, #1a150c);
+  border: 2px solid var(--gold);
+  display:flex; align-items:center; justify-content:center;
+  font-size: 26px; overflow:hidden; flex-shrink:0;
+}
+.greet { font-size:13px; color:var(--muted); }
+.name { font-size:18px; font-weight:700; margin-top:1px; }
+.badges { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+.badge {
+  display:flex; align-items:center; gap:4px;
+  background: rgba(212,175,55,0.1);
+  border: 1px solid rgba(212,175,55,0.25);
+  color: var(--gold-light);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.mascot {
+  font-size: 64px;
+  filter: drop-shadow(0 8px 16px rgba(0,0,0,0.4));
+  position: absolute;
+  right: 8px;
+  bottom: -12px;
+  opacity: 0.95;
+}
+
+/* Progress */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.progress-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.progress-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.6px; }
+.progress-num { font-size:14px; font-weight:700; color:var(--gold); }
+.bar { height:5px; background:rgba(255,255,255,0.08); border-radius:3px; margin-bottom:16px; overflow:hidden; }
+.bar-fill { height:100%; width:25%; background:linear-gradient(90deg, var(--gold-dark), var(--gold)); border-radius:3px; }
+.steps { display:flex; justify-content:space-between; }
+.step { display:flex; flex-direction:column; align-items:center; gap:6px; flex:1; }
+.step-circle {
+  width:36px; height:36px; border-radius:50%;
+  background: rgba(255,255,255,0.05);
+  border: 1.5px solid rgba(255,255,255,0.1);
+  display:flex; align-items:center; justify-content:center;
+  font-size:15px;
+}
+.step.done .step-circle { background:var(--success); border-color:var(--success); }
+.step.current .step-circle { background:var(--gold); color:#000; border-color:var(--gold); box-shadow:0 0 14px rgba(212,175,55,0.5); }
+.step.locked .step-circle { opacity:0.4; }
+.step-name { font-size:11px; color:var(--muted); }
+.step.current .step-name { color:var(--gold-light); font-weight:600; }
+
+.task-box {
+  background: rgba(212,175,55,0.06);
+  border: 1px solid rgba(212,175,55,0.2);
+  border-radius: 14px;
+  padding: 14px;
+  margin-top: 14px;
+}
+.task-num { font-size:11px; color:var(--gold); font-weight:600; letter-spacing:0.5px; margin-bottom:4px; }
+.task-title { font-size:16px; font-weight:700; margin-bottom:4px; }
+.task-desc { font-size:13px; color:var(--muted); line-height:1.4; }
+
+.btn {
+  width:100%;
+  padding:14px;
+  border-radius:14px;
+  font-size:15px;
+  font-weight:700;
+  border:none;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  margin-top:12px;
+}
+.btn:active { transform:scale(0.98); }
+.btn-gold {
+  background: linear-gradient(135deg, #e8c547, #b8860b);
+  color: #1a1200;
+  box-shadow: 0 4px 16px rgba(212,175,55,0.3);
+}
+.btn-dark {
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-outline {
+  background: transparent;
+  color: var(--gold-light);
+  border: 1px solid var(--gold);
+}
+
+/* Promo */
+.promo-box {
+  background: linear-gradient(145deg, #1a160c 0%, #0f0c06 100%);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.promo-label { font-size:11px; color:var(--gold); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
+.promo-code {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--gold-light);
+  letter-spacing: 3px;
+  margin: 4px 0 12px;
+  text-shadow: 0 0 20px rgba(212,175,55,0.4);
+}
+.btn-row { display:flex; gap:10px; }
+.btn-row .btn { margin-top:0; flex:1; }
+
+/* Link card */
+.link-box {
+  background: rgba(0,0,0,0.4);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 13px;
+  color: var(--gold-light);
+  word-break: break-all;
+  margin-bottom: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  border: 1px solid rgba(212,175,55,0.15);
+}
+
+/* Points */
+.points-card {
+  display:flex; align-items:center; justify-content:space-between;
+  background: var(--card2);
+  border-radius: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.points-left { display:flex; align-items:center; gap:12px; }
+.points-icon { font-size:28px; }
+.points-val { font-size:22px; font-weight:800; color:var(--gold); }
+.points-sub { font-size:12px; color:var(--muted); }
+
+/* Nav */
+.nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: rgba(7,7,10,0.96);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-around;
+  padding: 6px 0;
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+  z-index: 100;
+}
+.nav-item {
+  display:flex; flex-direction:column; align-items:center;
+  gap: 2px; padding: 8px 10px;
+  color: var(--muted); font-size: 10px; cursor: pointer;
+}
+.nav-item.active { color: var(--gold); }
+.nav-icon { font-size: 22px; }
+
+.page { display:none; }
+.page.active { display:block; }
+.page-title { font-size:22px; font-weight:800; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+
+.list-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 10px;
+  display:flex; align-items:center; gap:12px;
+}
+.list-icon {
+  width:42px; height:42px;
+  background: rgba(212,175,55,0.1);
+  border-radius:12px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px; flex-shrink:0;
+}
+.list-title { font-weight:600; font-size:14px; }
+.list-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+
+.input-group { margin-top:10px; }
+.input-group label { font-size:11px; color:var(--muted); display:block; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px; }
+.input-group input {
+  width:100%; padding:14px;
+  background: rgba(0,0,0,0.35);
+  border: 1px solid var(--border);
+  border-radius:12px;
+  color: var(--text);
+  font-size:15px;
+  outline:none;
+}
+.input-group input:focus { border-color: var(--gold); }
+.input-group input::placeholder { color: var(--muted); }
+
+.toast {
+  position: fixed; top: 16px; left: 50%;
+  transform: translateX(-50%) translateY(-100px);
+  background: var(--gold);
+  color: #1a1200;
+  padding: 12px 22px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 14px;
+  transition: transform 0.3s;
+  z-index: 999;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+.section-title { font-size:13px; color:var(--muted); margin:16px 0 10px; text-transform:uppercase; letter-spacing:0.5px; }
+
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.mini-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  text-align: center;
+}
+.mini-card .icon { font-size:28px; margin-bottom:6px; }
+.mini-card .title { font-size:13px; font-weight:600; }
+.mini-card .sub { font-size:11px; color:var(--muted); margin-top:2px; }
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+
+<!-- Главная -->
+<div class="page active" id="page-home">
+  <div class="container">
+    <div class="header-card">
+      <div class="header-left">
+        <div class="avatar" id="userAvatar">🧱</div>
+        <div>
+          <div class="greet">Привет,</div>
+          <div class="name" id="userName">Гость</div>
+          <div class="badges">
+            <div class="badge">🔗 Реферал</div>
+            <div class="badge">⭐ Новичок</div>
+          </div>
+        </div>
+      </div>
+      <div class="mascot">🧱</div>
+    </div>
+
+    <div class="card">
+      <div class="progress-top">
+        <span class="progress-label">Путь к активному рефералу</span>
+        <span class="progress-num">1/4</span>
+      </div>
+      <div class="bar"><div class="bar-fill"></div></div>
+      <div class="steps">
+        <div class="step done"><div class="step-circle">✓</div><span class="step-name">Telegram</span></div>
+        <div class="step current"><div class="step-circle">🎮</div><span class="step-name">Kick</span></div>
+        <div class="step locked"><div class="step-circle">🔒</div><span class="step-name">1win</span></div>
+        <div class="step locked"><div class="step-circle">🔒</div><span class="step-name">Депозит</span></div>
+      </div>
+      <div class="task-box">
+        <div class="task-num">ШАГ 2 ИЗ 4</div>
+        <div class="task-title">Привязать Kick</div>
+        <div class="task-desc">Зайди на стрим и напиши в чат свой Telegram ID. Статус обновится автоматически.</div>
+        <button class="btn btn-gold" onclick="openKick()">Привязать Kick →</button>
+      </div>
+    </div>
+
+    <div class="points-card">
+      <div class="points-left">
+        <div class="points-icon">✦</div>
+        <div>
+          <div class="points-val">0</div>
+          <div class="points-sub">баллов</div>
+        </div>
+      </div>
+      <div style="font-size:12px; color:var(--muted);">Зарабатываются заданиями</div>
+    </div>
+
+    <div class="promo-box">
+      <div class="promo-label">Промокод при регистрации</div>
+      <div class="promo-code">sobakawin</div>
+      <button class="btn btn-gold" onclick="copyPromo()">📋 Скопировать</button>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:6px;">🆕 Регистрация по ссылке</h3>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">Перейди по ссылке и введи промокод <b>sobakawin</b></p>
+      <div class="link-box" id="refLink">https://lkqz.pro/715cd2</div>
+      <div class="btn-row">
+        <button class="btn btn-dark" onclick="copyLink()">📋 Копировать</button>
+        <button class="btn btn-gold" onclick="openRef()">🔗 Открыть</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:6px;">🔄 Уже играю</h3>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:8px;">Введи ID аккаунта 1win</p>
+      <div class="input-group">
+        <label>ID аккаунта</label>
+        <input type="text" id="winId" placeholder="Введи ID...">
+      </div>
+      <button class="btn btn-gold" onclick="saveId()">✓ Привязать</button>
+    </div>
+  </div>
+</div>
+
+<!-- Розыгрыши -->
+<div class="page" id="page-giveaways">
+  <div class="container">
+    <div class="page-title">🎯 Розыгрыши</div>
+    <div class="card" style="text-align:center; padding:28px 16px;">
+      <div style="font-size:42px; margin-bottom:10px;">📡</div>
+      <div style="font-size:18px; font-weight:700; margin-bottom:6px;">Сейчас розыгрыша нет</div>
+      <div style="font-size:13px; color:var(--muted);">Радар включён. Следи за анонсами в канале и на стриме.</div>
+    </div>
+    <div class="card">
+      <div class="promo-label">Промокод</div>
+      <div class="promo-code" style="font-size:26px;">sobakawin</div>
+      <button class="btn btn-gold" onclick="copyPromo()">📋 Скопировать</button>
+    </div>
+    <div class="list-item" onclick="openChannel()">
+      <div class="list-icon">📢</div>
+      <div>
+        <div class="list-title">Канал с анонсами</div>
+        <div class="list-sub">t.me/kirpichstream</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Задания -->
+<div class="page" id="page-tasks">
+  <div class="container">
+    <div class="page-title">✅ Задания</div>
+    <div class="list-item" onclick="openChannel()">
+      <div class="list-icon">✓</div>
+      <div>
+        <div class="list-title">Подписка на Telegram</div>
+        <div class="list-sub">Выполнено</div>
+      </div>
+    </div>
+    <div class="list-item" onclick="openKick()">
+      <div class="list-icon">🎮</div>
+      <div>
+        <div class="list-title">Привязать Kick</div>
+        <div class="list-sub">Напиши ID в чат стрима</div>
+      </div>
+    </div>
+    <div class="list-item" onclick="openRef()">
+      <div class="list-icon">🎰</div>
+      <div>
+        <div class="list-title">Регистрация по ссылке</div>
+        <div class="list-sub">Промокод sobakawin</div>
+      </div>
+    </div>
+    <div class="list-item">
+      <div class="list-icon">💰</div>
+      <div>
+        <div class="list-title">Сделать депозит</div>
+        <div class="list-sub">Любая сумма после привязки</div>
+      </div>
+    </div>
+    <div class="section-title">Дополнительно</div>
+    <div class="list-item" onclick="openChannel()">
+      <div class="list-icon">📢</div>
+      <div>
+        <div class="list-title">Подписка на канал</div>
+        <div class="list-sub">@kirpichstream</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Магазин -->
+<div class="page" id="page-shop">
+  <div class="container">
+    <div class="page-title">🛒 Магазин</div>
+    <div class="card" style="text-align:center; padding:40px 20px;">
+      <div style="font-size:48px; margin-bottom:12px;">✨</div>
+      <div style="font-size:18px; font-weight:700; margin-bottom:8px;">Скоро будет много интересного</div>
+      <div style="font-size:13px; color:var(--muted); line-height:1.5;">
+        Кейсы, ваучеры и бонусы появятся совсем скоро.<br>Следи за обновлениями в канале.
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="mini-card">
+        <div class="icon">🎁</div>
+        <div class="title">Кейсы</div>
+        <div class="sub">Скоро</div>
+      </div>
+      <div class="mini-card">
+        <div class="icon">🎫</div>
+        <div class="title">Ваучеры</div>
+        <div class="sub">Скоро</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Профиль -->
+<div class="page" id="page-profile">
+  <div class="container">
+    <div class="page-title">👤 Профиль</div>
+    <div class="list-item">
+      <div class="list-icon">🆔</div>
+      <div>
+        <div class="list-title">Telegram ID</div>
+        <div class="list-sub" id="userId">—</div>
+      </div>
+    </div>
+    <div class="list-item">
+      <div class="list-icon">⭐</div>
+      <div>
+        <div class="list-title">Ранг</div>
+        <div class="list-sub">Новичок → Бронза</div>
+      </div>
+    </div>
+    <div class="section-title">Привязки</div>
+    <div class="list-item">
+      <div class="list-icon">✓</div>
+      <div>
+        <div class="list-title">Telegram</div>
+        <div class="list-sub">Привязан</div>
+      </div>
+    </div>
+    <div class="list-item" onclick="openKick()">
+      <div class="list-icon">🎮</div>
+      <div>
+        <div class="list-title">Kick</div>
+        <div class="list-sub">Не привязан</div>
+      </div>
+    </div>
+    <div class="list-item" onclick="openRef()">
+      <div class="list-icon">🎰</div>
+      <div>
+        <div class="list-title">1win</div>
+        <div class="list-sub">Не привязан</div>
+      </div>
+    </div>
+    <div class="section-title">Ссылки</div>
+    <div class="list-item" onclick="openChannel()">
+      <div class="list-icon">📢</div>
+      <div>
+        <div class="list-title">Telegram-канал</div>
+        <div class="list-sub">@kirpichstream</div>
+      </div>
+    </div>
+    <div class="list-item" onclick="openKick()">
+      <div class="list-icon">🎮</div>
+      <div>
+        <div class="list-title">Канал на Kick</div>
+        <div class="list-sub">kick.com/kirpichtv</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px;">
+      <div class="promo-label">Активировать промокод</div>
+      <div class="input-group">
+        <input type="text" id="promoInput" placeholder="ВВЕДИ КОД">
+      </div>
+      <button class="btn btn-gold" onclick="activatePromo()">Активировать</button>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <div class="nav-item active" onclick="showPage('home', this)"><span class="nav-icon">🏠</span><span>Главная</span></div>
+  <div class="nav-item" onclick="showPage('giveaways', this)"><span class="nav-icon">🎯</span><span>Розыгрыши</span></div>
+  <div class="nav-item" onclick="showPage('tasks', this)"><span class="nav-icon">✅</span><span>Задания</span></div>
+  <div class="nav-item" onclick="showPage('shop', this)"><span class="nav-icon">🛒</span><span>Магазин</span></div>
+  <div class="nav-item" onclick="showPage('profile', this)"><span class="nav-icon">👤</span><span>Профиль</span></div>
+</nav>
+
+<div class="toast" id="toast">Готово!</div>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+tg.setHeaderColor('#07070a');
+tg.setBackgroundColor('#07070a');
+
+const user = tg.initDataUnsafe?.user;
+if (user) {
+  document.getElementById('userName').textContent = user.first_name || user.username || 'Гость';
+  document.getElementById('userId').textContent = user.id;
+  if (user.photo_url) {
+    document.getElementById('userAvatar').innerHTML = `<img src="${user.photo_url}" style="width:100%;height:100%;object-fit:cover;">`;
+  }
+}
+
+function showPage(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (el) el.classList.add('active');
+  if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+}
+
+function showToast(text) {
+  const toast = document.getElementById('toast');
+  toast.textContent = text;
+  toast.classList.add('show');
+  if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+  setTimeout(() => toast.classList.remove('show'), 1800);
+}
+
+function copyPromo() {
+  navigator.clipboard.writeText('sobakawin').then(() => showToast('Промокод скопирован!'));
+}
+function copyLink() {
+  navigator.clipboard.writeText('https://lkqz.pro/715cd2').then(() => showToast('Ссылка скопирована!'));
+}
+function openChannel() { tg.openTelegramLink('https://t.me/kirpichstream'); }
+function openKick() { tg.openLink('https://kick.com/kirpichtv'); }
+function openRef() { tg.openLink('https://lkqz.pro/715cd2'); }
+
+function saveId() {
+  const id = document.getElementById('winId').value.trim();
+  if (!id) return showToast('Введи ID!');
+  localStorage.setItem('winId', id);
+  showToast('ID сохранён!');
+}
+function activatePromo() {
+  const code = document.getElementById('promoInput').value.trim();
+  if (!code) return showToast('Введи код!');
+  showToast('Код принят: ' + code);
+  document.getElementById('promoInput').value = '';
+}
+
+const saved = localStorage.getItem('winId');
+if (saved) document.getElementById('winId').value = saved;
+</script>
+</body>
+</html>
